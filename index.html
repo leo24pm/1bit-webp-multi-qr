@@ -1,0 +1,1651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f17">
+<title>1-Bit WebP Multi-QR — Offline Image-to-16-QR Encoder &amp; Reconstructor</title>
+<meta name="description" content="Convert any photo or screenshot into an ultra-compact 1-bit WebP image, split it into 16 grid tiles, encode each tile into offline scannable QR codes (V25-L), and reconstruct the full image directly in your browser.">
+<meta name="keywords" content="1-bit webp, multi qr code, image to qr code, offline qr image, otsu threshold, atkinson dithering, bayer dithering, floyd steinberg, qr code reconstructor, webp compressor, client-side">
+<meta name="author" content="leo24pm">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://leo24pm.github.io/1bit-webp-multi-qr/">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="1-Bit WebP Multi-QR">
+<meta property="og:title" content="1-Bit WebP Multi-QR — Offline Image-to-16-QR Encoder &amp; Reconstructor">
+<meta property="og:description" content="Compress any photo into a 1-bit WebP, split into 16 tiles, generate 16 offline scannable QR codes (V25-L), and stitch them back together 100% client-side.">
+<meta property="og:url" content="https://leo24pm.github.io/1bit-webp-multi-qr/">
+<meta property="og:image" content="https://leo24pm.github.io/1bit-webp-multi-qr/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="1-Bit WebP Multi-QR — Offline Image-to-16-QR Encoder &amp; Reconstructor">
+<meta name="twitter:description" content="Convert any photo to ultra-compact 1-bit WebP, split into 16 tiles, and encode into offline scannable QR codes — 100% in your browser.">
+<meta name="twitter:image" content="https://leo24pm.github.io/1bit-webp-multi-qr/og-image.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "1-Bit WebP Multi-QR",
+  "url": "https://leo24pm.github.io/1bit-webp-multi-qr/",
+  "description": "Free, open-source, 100% client-side tool to compress images into 1-bit WebP, split into 16 tiles, encode into offline QR codes, and reconstruct them in the browser.",
+  "applicationCategory": "MultimediaApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "Requires a modern browser with HTML5 Canvas support",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "license": "https://opensource.org/licenses/MIT",
+  "author": {
+    "@type": "Person",
+    "name": "leo24pm",
+    "url": "https://github.com/leo24pm"
+  }
+}
+</script>
+<style>
+:root{
+  --bg:#0b0f17;--card:#131a26;--card2:#1a2436;--border:#263248;
+  --text:#e6edf7;--muted:#8fa1bc;--accent:#2563eb;--accent-h:#1d4ed8;
+  --ok:#16a34a;--ok-bg:rgba(22,163,74,.16);--err:#dc2626;--err-bg:rgba(220,38,38,.16);
+  --warn:#d97706;--warn-bg:rgba(217,119,6,.16);--r:12px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.45}
+body{padding-bottom:44px}
+.wrap{max-width:780px;margin:0 auto;padding:14px 12px}
+#errBar{display:none;background:var(--err-bg);border:1px solid var(--err);color:#fecaca;padding:10px 12px;border-radius:var(--r);margin-bottom:10px;font-size:12px;word-break:break-word}
+#errBar.show{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#errBar button{background:transparent;border:1px solid #f87171;color:#fecaca;border-radius:6px;padding:2px 8px;cursor:pointer;font-size:11px;flex-shrink:0}
+header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-icon{width:34px;height:34px;border-radius:9px;flex-shrink:0;border:1px solid var(--border)}
+h1{margin:0;font-size:18px;font-weight:700;letter-spacing:.2px;line-height:1.2}
+.subtitle{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;border:1px solid var(--border);background:var(--card2);color:var(--muted);white-space:nowrap}
+.pill.ok{color:#4ade80;border-color:#15803d;background:var(--ok-bg)}
+.pill.err{color:#f87171;border-color:#b91c1c;background:var(--err-bg)}
+.pill.warn{color:#fbbf24;border-color:#b45309;background:var(--warn-bg)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:5px;margin-bottom:12px}
+.tab{background:transparent;border:0;color:var(--muted);padding:9px 6px;border-radius:8px;font-weight:600;font-size:13px;cursor:pointer;transition:background .15s,color .15s}
+.tab:hover:not(.active){color:var(--text);background:rgba(255,255,255,.04)}
+.tab.active{background:var(--accent);color:#fff}
+.tab:focus-visible,.btn:focus-visible,label.btn:focus-visible,.slot:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
+.panel{display:none}
+.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:13px;margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.btn,label.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;user-select:none;min-height:38px;transition:background .15s,border-color .15s,transform .08s}
+.btn:hover,label.btn:hover{border-color:#3b4d6b;background:#202d42}
+.btn:active:not(:disabled),label.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary,label.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover,label.btn.primary:hover{background:var(--accent-h);border-color:var(--accent-h)}
+.btn.sm{padding:6px 9px;font-size:12px;min-height:30px;border-radius:7px}
+.file-inp{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:30px 16px;border:2px dashed var(--border);border-radius:var(--r);text-align:center;cursor:pointer;color:var(--muted);transition:border-color .15s,background .15s}
+.drop:hover,.drop.dragover{border-color:var(--accent);background:rgba(37,99,235,.09);color:var(--text)}
+.drop strong{color:var(--text);font-size:15px}
+.bar-track{height:7px;background:#0f172a;border-radius:999px;overflow:hidden;margin:8px 0}
+.bar-fill{height:100%;width:0;background:var(--ok);transition:width .2s}
+.bar-fill.over{background:var(--err)}
+.meta{font-size:12px;color:var(--muted)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.preview-box{position:relative;background:#080c12;border:1px solid var(--border);border-radius:10px;min-height:180px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:8px}
+.preview-box img{max-width:100%;max-height:420px;object-fit:contain;image-rendering:pixelated;border-radius:4px;display:block}
+.hold-btn{position:absolute;right:10px;bottom:10px;background:rgba(11,15,23,.82);backdrop-filter:blur(4px)}
+.field{margin-bottom:10px}
+.field:last-child{margin-bottom:0}
+.field label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px}
+select,input[type="number"],textarea{width:100%;background:#0e1420;color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13px;font-family:inherit}
+input[type="range"]{width:100%;accent-color:var(--accent);margin:2px 0}
+.switch{display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer;user-select:none}
+.switch input{width:17px;height:17px;accent-color:var(--accent)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px}
+.tile{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.tile-img{background:#fff;border-radius:6px;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+.tile-img img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;display:block}
+.tile-dark{background:#080c12}
+.tile-err{padding:8px;font-size:11px;color:#f87171;text-align:center;word-break:break-word}
+.note{background:var(--card2);border-left:3px solid var(--accent);padding:8px 10px;border-radius:6px;font-size:12px;color:var(--muted);margin-bottom:10px}
+details.recon{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px}
+details.recon summary{font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.recon summary::-webkit-details-marker{display:none}
+.slots{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:8px 0}
+.slot{padding:5px 0;text-align:center;font-size:11px;font-weight:700;border-radius:6px;border:1px solid var(--border);background:#0e1420;color:var(--muted);cursor:pointer}
+.slot.filled{background:var(--ok-bg);border-color:#15803d;color:#4ade80}
+.slot.sel{outline:2px solid var(--accent)}
+.modal{position:fixed;inset:0;background:rgba(5,8,14,.92);display:none;align-items:center;justify-content:center;padding:16px;z-index:999}
+.modal.show{display:flex}
+.modal-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;width:100%;max-width:520px;max-height:92vh;overflow:auto}
+.scan-img-wrap{background:#fff;padding:12px;border-radius:10px;display:flex;justify-content:center;align-items:center;margin:10px 0}
+.scan-img-wrap img{width:100%;max-width:440px;height:auto;image-rendering:pixelated;display:block}
+#camVideo{width:100%;border-radius:8px;background:#000;display:none;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(16px);background:#111827;color:#f8fafc;border:1px solid #334155;padding:9px 14px;border-radius:10px;font-size:12px;font-weight:600;box-shadow:0 10px 25px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:1100;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+footer.site-footer{margin-top:18px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+footer.site-footer a{color:#93c5fd;text-decoration:none}
+footer.site-footer a:hover{text-decoration:underline}
+.hidden{display:none!important}
+</style>
+<script>
+(function(){
+  function showGlobalErr(msg){
+    var bar=document.getElementById("errBar");
+    var txt=document.getElementById("errBarMsg");
+    if(bar&&txt){txt.textContent=msg;bar.classList.add("show");}
+  }
+  window.addEventListener("error",function(e){
+    showGlobalErr("Error: "+(e.message||"Unknown")+(e.lineno?" ["+e.lineno+":"+(e.colno||0)+"]":""));
+  });
+  window.addEventListener("unhandledrejection",function(e){
+    var r=e&&e.reason?(e.reason.message||String(e.reason)):"Unhandled rejection";
+    showGlobalErr("Async Error: "+r);
+  });
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+  <div id="errBar" role="alert">
+    <span id="errBarMsg"></span>
+    <button type="button" id="errBarClose">Dismiss</button>
+  </div>
+
+  <header>
+    <div class="brand">
+      <img class="brand-icon" src="favicon.svg" alt="" width="34" height="34">
+      <div>
+        <h1>1-Bit WebP Multi-QR</h1>
+        <p class="subtitle">Offline 1-bit WebP compressor, 16-tile splitter &amp; multi-QR reconstructor</p>
+      </div>
+    </div>
+    <div class="row">
+      <span id="fmtBadge" class="pill">WEBP</span>
+      <span id="qrBadge" class="pill warn">QR: Loading</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Workflow steps">
+    <button type="button" class="tab active" role="tab" aria-selected="true" aria-controls="panel-t1" data-tab="t1">1. 1-Bit WebP</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="panel-t2" data-tab="t2">2. Split 16</button>
+    <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="panel-t3" data-tab="t3">3. QR 16</button>
+  </nav>
+
+  <!-- TAB 1: 1-BIT CONVERTER -->
+  <section id="panel-t1" class="panel active" role="tabpanel">
+    <div id="t1UploadCard" class="card">
+      <label class="drop" id="t1Drop" for="t1File">
+        <strong>Upload, Drop, or Paste Image</strong>
+        <span>Tap to choose, drag &amp; drop, or press Ctrl+V (max 4096 px &bull; 100% client-side)</span>
+        <span class="btn primary">Select Image</span>
+      </label>
+      <input id="t1File" class="file-inp" type="file" accept="image/*">
+    </div>
+
+    <div id="t1Work" class="hidden">
+      <div class="card">
+        <div class="row">
+          <div class="mono" style="font-size:15px;font-weight:700" id="t1Size">0 / 14,976 B</div>
+          <span id="t1Pass" class="pill">WAIT</span>
+        </div>
+        <div class="bar-track"><div id="t1Bar" class="bar-fill"></div></div>
+        <div class="row">
+          <div class="meta mono" id="t1Meta">Ready</div>
+          <label class="btn sm" for="t1File">Replace</label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="preview-box">
+          <img id="t1Preview" alt="1-bit preview">
+          <button type="button" id="t1Hold" class="btn sm hold-btn">Hold Original</button>
+        </div>
+        <div class="meta" style="margin-top:6px;text-align:center">Long-press image to save directly on mobile</div>
+        <div class="grid2" style="margin-top:10px">
+          <button type="button" id="t1Download" class="btn primary">Download .webp</button>
+          <button type="button" id="t1Share" class="btn">Share</button>
+        </div>
+        <div class="grid2" style="margin-top:8px">
+          <button type="button" id="t1CopyUri" class="btn">Copy Data URI</button>
+          <button type="button" id="t1ToSplit" class="btn">Send to Split 16</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="grid2">
+          <div class="field">
+            <label for="t1Mode"><span>Dither / Mode</span></label>
+            <select id="t1Mode">
+              <option value="otsu" selected>Otsu (Auto Text)</option>
+              <option value="threshold">Threshold</option>
+              <option value="atkinson">Atkinson</option>
+              <option value="bayer">Bayer 4x4</option>
+              <option value="floyd">Floyd-Steinberg</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="t1MaxBytes"><span>Max Bytes</span></label>
+            <input id="t1MaxBytes" type="number" min="500" max="200000" step="100" value="14976">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="t1Thresh">
+            <span>Threshold</span>
+            <span class="mono" id="t1ThreshVal">100 (Otsu Bias: -28)</span>
+          </label>
+          <input id="t1Thresh" type="range" min="0" max="255" step="1" value="100">
+        </div>
+
+        <div class="field">
+          <label for="t1Contrast">
+            <span>Contrast</span>
+            <span class="mono" id="t1ContrastVal">0.50</span>
+          </label>
+          <input id="t1Contrast" type="range" min="0.2" max="3.0" step="0.05" value="0.50">
+        </div>
+
+        <div class="row" style="margin-top:8px">
+          <label class="switch"><input id="t1AutoFit" type="checkbox" checked><span>Auto-Fit + Quality Polish</span></label>
+          <label class="switch"><input id="t1Invert" type="checkbox"><span>Invert</span></label>
+        </div>
+
+        <div id="t1ManualBox" class="grid2 hidden" style="margin-top:10px">
+          <div class="field">
+            <label for="t1Scale"><span>Scale</span><span class="mono" id="t1ScaleVal">100%</span></label>
+            <input id="t1Scale" type="range" min="10" max="100" step="2" value="100">
+          </div>
+          <div class="field">
+            <label for="t1Quality"><span>Quality</span><span class="mono" id="t1QualityVal">75%</span></label>
+            <input id="t1Quality" type="range" min="1" max="98" step="1" value="75">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: SPLIT 16 -->
+  <section id="panel-t2" class="panel" role="tabpanel">
+    <div class="card">
+      <div class="grid2">
+        <div class="field">
+          <label for="t2Layout"><span>Grid Layout</span></label>
+          <select id="t2Layout">
+            <option value="4x4" selected>4 x 4 (16 parts)</option>
+            <option value="2x8">2 x 8 (16 parts)</option>
+            <option value="8x2">8 x 2 (16 parts)</option>
+            <option value="1x16">1 x 16 (Strips)</option>
+            <option value="16x1">16 x 1 (Columns)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="t2PartCap"><span>Max Bytes / Part</span></label>
+          <input id="t2PartCap" type="number" min="200" max="20000" step="10" value="936">
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:6px">
+        <button type="button" id="t2UseTab1" class="btn primary">Split Tab 1 Image</button>
+        <label class="btn" for="t2File">Upload Separate Image</label>
+      </div>
+      <input id="t2File" class="file-inp" type="file" accept="image/*">
+    </div>
+
+    <div id="t2Summary" class="card hidden">
+      <div class="row">
+        <div class="mono" style="font-weight:700" id="t2Status">0 / 16 PASS</div>
+        <div class="meta mono" id="t2Total">0 B total</div>
+      </div>
+      <div class="grid2" style="margin-top:10px">
+        <button type="button" id="t2Zip" class="btn primary">Download 16_parts.zip</button>
+        <button type="button" id="t2ToQr" class="btn">Generate 16 QRs</button>
+      </div>
+    </div>
+
+    <div id="t2Grid" class="tiles"></div>
+  </section>
+
+  <!-- TAB 3: QR 16 & RECONSTRUCTOR -->
+  <section id="panel-t3" class="panel" role="tabpanel">
+    <div class="card">
+      <div class="note">
+        Phone scanners treat <span class="mono">data:</span> links as plain text offline. Android: copy and paste into Chrome. iPhone: use a QR app that copies text, then paste into Safari/Chrome. Target: QR V25-L (&le; 1,273 B).
+      </div>
+      <div class="grid2">
+        <div class="field">
+          <label for="t3Mode"><span>QR Payload Mode</span></label>
+          <select id="t3Mode">
+            <option value="uri" selected>Data-URI (Offline Link &le;936 B WebP)</option>
+            <option value="html">HTML Wrapper Link (&le;915 B WebP)</option>
+            <option value="raw">Raw WebP Bytes (&le;1,273 B)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="t3MaxPayload"><span>Max QR Payload (B)</span></label>
+          <input id="t3MaxPayload" type="number" min="300" max="2953" step="10" value="1273">
+        </div>
+      </div>
+      <div class="grid2" style="margin-top:6px">
+        <button type="button" id="t3Gen" class="btn primary">Generate 16 QR Codes</button>
+        <button type="button" id="t3RetryLib" class="btn">Retry QR Engine</button>
+      </div>
+      <div id="t3Summary" class="row hidden" style="margin-top:10px">
+        <span class="meta mono" id="t3Status">Ready</span>
+        <button type="button" id="t3Zip" class="btn sm primary" disabled>Download 16_qr_codes.zip</button>
+      </div>
+    </div>
+
+    <div id="t3Grid" class="tiles" style="margin-bottom:12px"></div>
+
+    <details class="recon" id="reconDetails">
+      <summary>
+        <span>Offline Reconstructor (16 Slots)</span>
+        <span class="pill" id="reconCount">0 / 16</span>
+      </summary>
+      <div style="margin-top:10px">
+        <div class="grid2">
+          <div class="field">
+            <label for="reconLayout"><span>Grid Layout</span></label>
+            <select id="reconLayout">
+              <option value="4x4" selected>4 x 4</option>
+              <option value="2x8">2 x 8</option>
+              <option value="8x2">8 x 2</option>
+              <option value="1x16">1 x 16</option>
+              <option value="16x1">16 x 1</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="reconSlotSel"><span>Active Slot</span></label>
+            <select id="reconSlotSel"></select>
+          </div>
+        </div>
+        <div class="slots" id="reconSlots"></div>
+        <div class="field">
+          <label for="reconPaste"><span>Paste Scanned QR Text (Data-URI or HTML Wrapper)</span></label>
+          <textarea id="reconPaste" rows="3" placeholder="data:image/webp;base64,..."></textarea>
+        </div>
+        <div class="grid3">
+          <button type="button" id="reconAdd" class="btn primary sm">Save to Slot</button>
+          <button type="button" id="reconCam" class="btn sm">Scan Camera</button>
+          <button type="button" id="reconClear" class="btn sm">Clear All</button>
+        </div>
+        <video id="camVideo" playsinline muted></video>
+        <div id="reconCamStatus" class="meta" style="margin-top:6px"></div>
+        <div class="preview-box" style="margin-top:10px;min-height:140px">
+          <img id="reconImg" alt="Reconstructed composite image" class="hidden">
+          <span id="reconEmpty" class="meta">Add scanned parts to stitch composite image</span>
+        </div>
+        <div class="grid2" style="margin-top:8px">
+          <button type="button" id="reconDownload" class="btn primary sm" disabled>Download Stitched</button>
+          <button type="button" id="reconShare" class="btn sm" disabled>Share</button>
+        </div>
+      </div>
+    </details>
+  </section>
+  <footer class="site-footer">
+    <span>100% client-side — your images never leave your device.</span>
+    <span>
+      <a href="https://github.com/leo24pm/1bit-webp-multi-qr" target="_blank" rel="noopener noreferrer">GitHub</a>
+      &middot;
+      <a href="https://github.com/leo24pm/1bit-webp-multi-qr/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+    </span>
+  </footer>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- FULLSCREEN QR SCAN MODAL -->
+<div id="scanModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="scanTitle">
+  <div class="modal-card">
+    <div class="row">
+      <strong id="scanTitle">QR #1</strong>
+      <div class="row">
+        <button type="button" id="scanPrev" class="btn sm" aria-label="Previous QR">&larr; Prev</button>
+        <button type="button" id="scanNext" class="btn sm" aria-label="Next QR">Next &rarr;</button>
+        <button type="button" id="scanClose" class="btn sm">Close</button>
+      </div>
+    </div>
+    <div class="scan-img-wrap">
+      <img id="scanImg" alt="Fullscreen QR code">
+    </div>
+    <div class="meta mono" id="scanMeta" style="text-align:center;margin-bottom:10px"></div>
+    <div class="grid2">
+      <button type="button" id="scanCopy" class="btn primary">Copy Payload</button>
+      <button type="button" id="scanSave" class="btn">Download PNG</button>
+    </div>
+  </div>
+</div>
+
+<!-- COPY FALLBACK MODAL -->
+<div id="copyModal" class="modal" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <div class="row" style="margin-bottom:8px">
+      <strong>Copy Text Manually</strong>
+      <button type="button" id="copyClose" class="btn sm">Close</button>
+    </div>
+    <textarea id="copyArea" rows="6" readonly class="mono"></textarea>
+    <button type="button" id="copySelect" class="btn primary" style="width:100%;margin-top:8px">Select All</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var MAX_DIM = 4096;
+  var BAYER4 = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+
+  var State = {
+    mime: 'image/webp',
+    ext: 'webp',
+    t1Job: 0,
+    t2Job: 0,
+    t3Job: 0,
+    origImg: null,
+    origUrl: '',
+    t1Canvas: null,
+    t1Blob: null,
+    t1Url: '',
+    t1DataUri: '',
+    t1Otsu: 128,
+    splitSource: null,
+    parts: [],
+    qrs: [],
+    qrReady: false,
+    reconParts: new Array(16).fill(null),
+    reconSlot: 0,
+    reconBlob: null,
+    reconUrl: '',
+    camStream: null,
+    camTimer: null,
+    modalQrIdx: -1
+  };
+
+  function $(id){ return document.getElementById(id); }
+
+  var Utils = {
+    clamp: function(v, lo, hi){ return v < lo ? lo : (v > hi ? hi : v); },
+    fmtBytes: function(n){ return Number(n || 0).toLocaleString('en-US') + ' B'; },
+    yieldTick: function(){ return new Promise(function(r){ setTimeout(r, 0); }); },
+    detectWebP: function(){
+      try{
+        var c = document.createElement('canvas');
+        c.width = 2; c.height = 2;
+        var u = c.toDataURL('image/webp');
+        return u.indexOf('data:image/webp') === 0;
+      }catch(_){ return false; }
+    },
+    canvasToBlob: function(canvas, mime, quality){
+      return new Promise(function(resolve, reject){
+        try{
+          if(canvas.toBlob){
+            canvas.toBlob(function(b){
+              if(b) resolve(b);
+              else reject(new Error('toBlob returned null'));
+            }, mime, quality);
+          }else{
+            var dataUrl = canvas.toDataURL(mime, quality);
+            resolve(Utils.dataUrlToBlob(dataUrl));
+          }
+        }catch(err){ reject(err); }
+      });
+    },
+    dataUrlToBlob: function(dataUrl){
+      var idx = dataUrl.indexOf(',');
+      var head = dataUrl.slice(0, idx);
+      var b64 = dataUrl.slice(idx + 1);
+      var m = head.match(/data:([^;]+);/);
+      var mime = m ? m[1] : 'application/octet-stream';
+      var bin = atob(b64);
+      var out = new Uint8Array(bin.length);
+      for(var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return new Blob([out], { type: mime });
+    },
+    blobToDataUrl: function(blob){
+      return new Promise(function(resolve, reject){
+        var fr = new FileReader();
+        fr.onload = function(){ resolve(String(fr.result || '')); };
+        fr.onerror = function(){ reject(new Error('FileReader failed')); };
+        fr.readAsDataURL(blob);
+      });
+    },
+    blobToBytes: function(blob){
+      return new Promise(function(resolve, reject){
+        if(blob.arrayBuffer){
+          blob.arrayBuffer().then(function(buf){ resolve(new Uint8Array(buf)); }, reject);
+        }else{
+          var fr = new FileReader();
+          fr.onload = function(){ resolve(new Uint8Array(fr.result)); };
+          fr.onerror = function(){ reject(new Error('Failed reading blob bytes')); };
+          fr.readAsArrayBuffer(blob);
+        }
+      });
+    },
+    loadImageFromFile: function(file){
+      return new Promise(function(resolve, reject){
+        if(!file){ reject(new Error('No file selected')); return; }
+        var fr = new FileReader();
+        fr.onload = function(){
+          var dataUrl = String(fr.result || '');
+          var img = new Image();
+          img.onload = function(){ resolve({ img: img, url: dataUrl }); };
+          img.onerror = function(){ reject(new Error('Unsupported or corrupt image')); };
+          img.src = dataUrl;
+        };
+        fr.onerror = function(){ reject(new Error('Could not read file')); };
+        fr.readAsDataURL(file);
+      });
+    },
+    loadImageFromSrc: function(src){
+      return new Promise(function(resolve, reject){
+        var img = new Image();
+        img.onload = function(){ resolve(img); };
+        img.onerror = function(){ reject(new Error('Invalid image data')); };
+        img.src = src;
+      });
+    },
+    downloadBlob: function(blob, filename){
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function(){
+        if(a.parentNode) a.parentNode.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 1500);
+    },
+    shareBlob: function(blob, filename){
+      try{
+        var f = new File([blob], filename, { type: blob.type || 'application/octet-stream' });
+        if(navigator.share && navigator.canShare && navigator.canShare({ files: [f] })){
+          return navigator.share({ files: [f], title: filename }).catch(function(){});
+        }
+      }catch(_){}
+      Utils.downloadBlob(blob, filename);
+      return Promise.resolve();
+    },
+    copyText: function(text){
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        return navigator.clipboard.writeText(text).then(function(){
+          UI.toast('Copied to clipboard');
+          return true;
+        }).catch(function(){
+          UI.openCopyModal(text);
+          return false;
+        });
+      }
+      UI.openCopyModal(text);
+      return Promise.resolve(false);
+    },
+    parseGrid: function(layoutStr){
+      var parts = String(layoutStr || '4x4').split('x');
+      var cols = parseInt(parts[0], 10) || 4;
+      var rows = parseInt(parts[1], 10) || 4;
+      return { cols: cols, rows: rows };
+    }
+  };
+
+  var Codec = {
+    computeOtsu: function(gray){
+      var hist = new Uint32Array(256);
+      var total = gray.length;
+      for(var i = 0; i < total; i++) hist[gray[i]]++;
+      var sum = 0;
+      for(var t = 0; t < 256; t++) sum += t * hist[t];
+      var sumB = 0, wB = 0, maxVar = -1, bestT = 128;
+      for(var k = 0; k < 256; k++){
+        wB += hist[k];
+        if(wB === 0) continue;
+        var wF = total - wB;
+        if(wF === 0) break;
+        sumB += k * hist[k];
+        var mB = sumB / wB;
+        var mF = (sum - sumB) / wF;
+        var diff = mB - mF;
+        var v = wB * wF * diff * diff;
+        if(v > maxVar){ maxVar = v; bestT = k; }
+      }
+      return bestT;
+    },
+    render1Bit: function(img, scale, opts){
+      var rawW = img.naturalWidth || img.width || 1;
+      var rawH = img.naturalHeight || img.height || 1;
+      var clampScale = Math.min(1, MAX_DIM / Math.max(rawW, rawH));
+      var w = Math.max(1, Math.round(rawW * clampScale * scale));
+      var h = Math.max(1, Math.round(rawH * clampScale * scale));
+      var c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      var ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+
+      var idata = ctx.getImageData(0, 0, w, h);
+      var d = idata.data;
+      var n = w * h;
+      var gray = new Uint8Array(n);
+      var contrast = opts.contrast;
+      for(var i = 0, p = 0; i < n; i++, p += 4){
+        var lum = 0.299 * d[p] + 0.587 * d[p + 1] + 0.114 * d[p + 2];
+        var adj = (lum - 128) * contrast + 128;
+        gray[i] = Utils.clamp(Math.round(adj), 0, 255);
+      }
+
+      var otsuT = Codec.computeOtsu(gray);
+      var effT = opts.mode === 'otsu' ? Utils.clamp(otsuT + (opts.thresh - 128), 0, 255) : opts.thresh;
+      var out = new Uint8Array(n);
+
+      if(opts.mode === 'otsu' || opts.mode === 'threshold'){
+        for(var j = 0; j < n; j++) out[j] = gray[j] >= effT ? 255 : 0;
+      }else if(opts.mode === 'bayer'){
+        for(var y = 0; y < h; y++){
+          var rowOff = y * w;
+          var by = (y & 3) * 4;
+          for(var x = 0; x < w; x++){
+            var bVal = ((BAYER4[by + (x & 3)] + 0.5) / 16 - 0.5) * 255;
+            out[rowOff + x] = (gray[rowOff + x] + bVal * 0.65) >= effT ? 255 : 0;
+          }
+        }
+      }else{
+        var buf = new Float32Array(n);
+        for(var m = 0; m < n; m++) buf[m] = gray[m];
+        var isAtk = opts.mode === 'atkinson';
+        for(var y2 = 0; y2 < h; y2++){
+          var rOff = y2 * w;
+          for(var x2 = 0; x2 < w; x2++){
+            var idx = rOff + x2;
+            var oldV = buf[idx];
+            var newV = oldV >= effT ? 255 : 0;
+            out[idx] = newV;
+            var err = oldV - newV;
+            if(isAtk){
+              var e8 = err * 0.125;
+              if(x2 + 1 < w) buf[idx + 1] += e8;
+              if(x2 + 2 < w) buf[idx + 2] += e8;
+              if(y2 + 1 < h){
+                var n1 = idx + w;
+                if(x2 > 0) buf[n1 - 1] += e8;
+                buf[n1] += e8;
+                if(x2 + 1 < w) buf[n1 + 1] += e8;
+              }
+              if(y2 + 2 < h) buf[idx + w * 2] += e8;
+            }else{
+              if(x2 + 1 < w) buf[idx + 1] += err * 0.4375;
+              if(y2 + 1 < h){
+                var n2 = idx + w;
+                if(x2 > 0) buf[n2 - 1] += err * 0.1875;
+                buf[n2] += err * 0.3125;
+                if(x2 + 1 < w) buf[n2 + 1] += err * 0.0625;
+              }
+            }
+          }
+        }
+      }
+
+      var inv = opts.invert;
+      for(var k = 0, q = 0; k < n; k++, q += 4){
+        var v = inv ? (255 - out[k]) : out[k];
+        d[q] = v; d[q + 1] = v; d[q + 2] = v; d[q + 3] = 255;
+      }
+      ctx.putImageData(idata, 0, 0);
+      return { canvas: c, otsu: otsuT, effT: effT };
+    },
+    encodeFit: async function(img, opts, maxBytes, jobCheck){
+      if(!opts.autoFit){
+        var r0 = Codec.render1Bit(img, opts.scale, opts);
+        var b0 = await Utils.canvasToBlob(r0.canvas, State.mime, opts.quality);
+        return { canvas: r0.canvas, blob: b0, scale: opts.scale, quality: opts.quality, otsu: r0.otsu, effT: r0.effT };
+      }
+
+      // Phase 1: Try full resolution across quality
+      var full = Codec.render1Bit(img, 1.0, opts);
+      var qHi = 0.98, qLo = 0.08;
+      var testFullLow = await Utils.canvasToBlob(full.canvas, State.mime, qLo);
+      if(jobCheck && !jobCheck()) return null;
+
+      var best = null;
+      if(testFullLow.size <= maxBytes){
+        best = { canvas: full.canvas, blob: testFullLow, scale: 1.0, quality: qLo, otsu: full.otsu, effT: full.effT };
+        var lo = qLo, hi = qHi;
+        for(var i = 0; i < 6; i++){
+          var mid = (lo + hi) * 0.5;
+          var bm = await Utils.canvasToBlob(full.canvas, State.mime, mid);
+          if(jobCheck && !jobCheck()) return null;
+          if(bm.size <= maxBytes){
+            best = { canvas: full.canvas, blob: bm, scale: 1.0, quality: mid, otsu: full.otsu, effT: full.effT };
+            lo = mid;
+          }else{
+            hi = mid;
+          }
+        }
+        return best;
+      }
+
+      // Phase 2: Binary search scale at base quality
+      var sLo = 0.08, sHi = 1.0, baseQ = 0.45;
+      for(var step = 0; step < 8; step++){
+        var sMid = (sLo + sHi) * 0.5;
+        var rm = Codec.render1Bit(img, sMid, opts);
+        var bScale = await Utils.canvasToBlob(rm.canvas, State.mime, baseQ);
+        if(jobCheck && !jobCheck()) return null;
+        if(bScale.size <= maxBytes){
+          best = { canvas: rm.canvas, blob: bScale, scale: sMid, quality: baseQ, otsu: rm.otsu, effT: rm.effT };
+          sLo = sMid;
+        }else{
+          sHi = sMid;
+        }
+      }
+
+      if(!best){
+        var rMin = Codec.render1Bit(img, 0.06, opts);
+        var bMin = await Utils.canvasToBlob(rMin.canvas, State.mime, 0.10);
+        return { canvas: rMin.canvas, blob: bMin, scale: 0.06, quality: 0.10, otsu: rMin.otsu, effT: rMin.effT };
+      }
+
+      // Phase 3: Quality Polish up to 98% to use remaining byte budget
+      var pLo = best.quality, pHi = 0.98;
+      for(var p = 0; p < 5; p++){
+        var pMid = (pLo + pHi) * 0.5;
+        var bPol = await Utils.canvasToBlob(best.canvas, State.mime, pMid);
+        if(jobCheck && !jobCheck()) return null;
+        if(bPol.size <= maxBytes){
+          best.blob = bPol;
+          best.quality = pMid;
+          pLo = pMid;
+        }else{
+          pHi = pMid;
+        }
+      }
+      return best;
+    },
+    fitTileCanvas: async function(tileCanvas, byteLimit){
+      var bestBlob = null;
+      var lo = 0.05, hi = 0.98;
+      var lowBlob = await Utils.canvasToBlob(tileCanvas, State.mime, lo);
+      if(lowBlob.size <= byteLimit){
+        bestBlob = lowBlob;
+        for(var i = 0; i < 6; i++){
+          var mid = (lo + hi) * 0.5;
+          var b = await Utils.canvasToBlob(tileCanvas, State.mime, mid);
+          if(b.size <= byteLimit){ bestBlob = b; lo = mid; }
+          else{ hi = mid; }
+        }
+        return bestBlob;
+      }
+      // Downscale tile if even lowest quality exceeds byteLimit
+      var sLo = 0.15, sHi = 0.95;
+      var w0 = tileCanvas.width, h0 = tileCanvas.height;
+      for(var s = 0; s < 6; s++){
+        var sc = (sLo + sHi) * 0.5;
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w0 * sc));
+        c.height = Math.max(1, Math.round(h0 * sc));
+        var ctx = c.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(tileCanvas, 0, 0, c.width, c.height);
+        var bs = await Utils.canvasToBlob(c, State.mime, 0.35);
+        if(bs.size <= byteLimit){ bestBlob = bs; sLo = sc; }
+        else{ sHi = sc; }
+      }
+      return bestBlob || lowBlob;
+    }
+  };
+
+  var Zip = {
+    crcTable: (function(){
+      var t = new Uint32Array(256);
+      for(var n = 0; n < 256; n++){
+        var c = n;
+        for(var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        t[n] = c >>> 0;
+      }
+      return t;
+    })(),
+    crc32: function(bytes){
+      var c = 0xFFFFFFFF;
+      var tbl = Zip.crcTable;
+      for(var i = 0; i < bytes.length; i++) c = tbl[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    },
+    build: function(entries){
+      var enc = new TextEncoder();
+      var locals = [];
+      var centrals = [];
+      var offset = 0;
+
+      for(var i = 0; i < entries.length; i++){
+        var nameBytes = enc.encode(entries[i].name);
+        var data = entries[i].data;
+        var crc = Zip.crc32(data);
+        var size = data.length;
+
+        var lh = new Uint8Array(30 + nameBytes.length);
+        var lv = new DataView(lh.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, size, true);
+        lv.setUint32(22, size, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        lh.set(nameBytes, 30);
+        locals.push(lh, data);
+
+        var ch = new Uint8Array(46 + nameBytes.length);
+        var cv = new DataView(ch.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, 0, true);
+        cv.setUint16(14, 0, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, size, true);
+        cv.setUint32(24, size, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        ch.set(nameBytes, 46);
+        centrals.push(ch);
+
+        offset += lh.length + size;
+      }
+
+      var cSize = 0;
+      for(var j = 0; j < centrals.length; j++) cSize += centrals[j].length;
+      var eocd = new Uint8Array(22);
+      var ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, cSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob(locals.concat(centrals, [eocd]), { type: 'application/zip' });
+    }
+  };
+
+  var QREngine = {
+    cdns: [
+      'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js',
+      'https://unpkg.com/qrcode-generator@1.4.4/qrcode.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'
+    ],
+    patchRawBytes: function(){
+      if(typeof window.qrcode === 'function'){
+        window.qrcode.stringToBytes = function(s){
+          var arr = new Array(s.length);
+          for(var i = 0; i < s.length; i++) arr[i] = s.charCodeAt(i) & 0xFF;
+          return arr;
+        };
+      }
+    },
+    load: function(){
+      var badge = $('qrBadge');
+      if(typeof window.qrcode === 'function'){
+        QREngine.patchRawBytes();
+        State.qrReady = true;
+        badge.textContent = 'QR: Ready';
+        badge.className = 'pill ok';
+        return Promise.resolve(true);
+      }
+      badge.textContent = 'QR: Loading';
+      badge.className = 'pill warn';
+
+      var idx = 0;
+      return new Promise(function(resolve){
+        function tryNext(){
+          if(idx >= QREngine.cdns.length){
+            State.qrReady = false;
+            badge.textContent = 'QR: Offline';
+            badge.className = 'pill err';
+            resolve(false);
+            return;
+          }
+          var sc = document.createElement('script');
+          sc.src = QREngine.cdns[idx++];
+          sc.async = true;
+          sc.onload = function(){
+            if(typeof window.qrcode === 'function'){
+              QREngine.patchRawBytes();
+              State.qrReady = true;
+              badge.textContent = 'QR: Ready';
+              badge.className = 'pill ok';
+              resolve(true);
+            }else{
+              tryNext();
+            }
+          };
+          sc.onerror = function(){ tryNext(); };
+          document.head.appendChild(sc);
+        }
+        tryNext();
+      });
+    },
+    renderPng: function(byteString){
+      if(typeof window.qrcode !== 'function') throw new Error('QR library not loaded');
+      QREngine.patchRawBytes();
+      var qr = window.qrcode(0, 'L');
+      qr.addData(byteString, 'Byte');
+      qr.make();
+      var count = qr.getModuleCount();
+      var quiet = 4;
+      var totalMods = count + quiet * 2;
+      var scale = Math.max(4, Math.ceil(500 / totalMods));
+      var px = totalMods * scale;
+
+      var c = document.createElement('canvas');
+      c.width = px; c.height = px;
+      var ctx = c.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, px, px);
+      ctx.fillStyle = '#000000';
+      for(var r = 0; r < count; r++){
+        for(var col = 0; col < count; col++){
+          if(qr.isDark(r, col)){
+            ctx.fillRect((col + quiet) * scale, (r + quiet) * scale, scale, scale);
+          }
+        }
+      }
+      var ver = Math.round((count - 17) / 4);
+      return Utils.canvasToBlob(c, 'image/png', 1).then(function(blob){
+        return { blob: blob, url: URL.createObjectURL(blob), version: ver, modules: count, px: px };
+      });
+    }
+  };
+
+  var UI = {
+    toastTimer: null,
+    t1Debounce: null,
+    toast: function(msg){
+      var el = $('toast');
+      if(!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      if(UI.toastTimer) clearTimeout(UI.toastTimer);
+      UI.toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 2200);
+    },
+    switchTab: function(tabId){
+      var btns = document.querySelectorAll('.tab');
+      for(var i = 0; i < btns.length; i++){
+        var active = btns[i].getAttribute('data-tab') === tabId;
+        btns[i].classList.toggle('active', active);
+        btns[i].setAttribute('aria-selected', active ? 'true' : 'false');
+      }
+      var panels = ['t1', 't2', 't3'];
+      for(var j = 0; j < panels.length; j++){
+        $('panel-' + panels[j]).classList.toggle('active', panels[j] === tabId);
+      }
+    },
+    openCopyModal: function(text){
+      $('copyArea').value = text;
+      $('copyModal').classList.add('show');
+    },
+    openScanModal: function(idx){
+      var item = State.qrs[idx];
+      if(!item || !item.url) return;
+      State.modalQrIdx = idx;
+      $('scanTitle').textContent = 'QR #' + (idx + 1) + ' / ' + State.qrs.length + ' (V' + item.version + ')';
+      $('scanImg').src = item.url;
+      $('scanMeta').textContent = Utils.fmtBytes(item.payloadLen) + ' payload • ' + item.modules + 'x' + item.modules + ' • ' + item.px + 'px';
+      $('scanPrev').disabled = UI.findAdjacentQr(idx, -1) === -1;
+      $('scanNext').disabled = UI.findAdjacentQr(idx, 1) === -1;
+      $('scanModal').classList.add('show');
+    },
+    findAdjacentQr: function(fromIdx, delta){
+      for(var i = fromIdx + delta; i >= 0 && i < State.qrs.length; i += delta){
+        if(State.qrs[i] && State.qrs[i].url) return i;
+      }
+      return -1;
+    },
+    stepScanModal: function(delta){
+      var next = UI.findAdjacentQr(State.modalQrIdx, delta);
+      if(next !== -1) UI.openScanModal(next);
+    },
+    getT1Opts: function(){
+      return {
+        mode: $('t1Mode').value,
+        thresh: parseInt($('t1Thresh').value, 10) || 100,
+        contrast: parseFloat($('t1Contrast').value) || 0.50,
+        autoFit: $('t1AutoFit').checked,
+        invert: $('t1Invert').checked,
+        scale: (parseInt($('t1Scale').value, 10) || 100) / 100,
+        quality: (parseInt($('t1Quality').value, 10) || 75) / 100
+      };
+    },
+    updateT1Labels: function(){
+      var mode = $('t1Mode').value;
+      var th = parseInt($('t1Thresh').value, 10);
+      var bias = th - 128;
+      var sign = bias >= 0 ? '+' : '';
+      $('t1ThreshVal').textContent = mode === 'otsu' ? (th + ' (Otsu Bias: ' + sign + bias + ')') : String(th);
+      $('t1ContrastVal').textContent = parseFloat($('t1Contrast').value).toFixed(2);
+      $('t1ScaleVal').textContent = $('t1Scale').value + '%';
+      $('t1QualityVal').textContent = $('t1Quality').value + '%';
+      $('t1ManualBox').classList.toggle('hidden', $('t1AutoFit').checked);
+    },
+    processT1: async function(){
+      if(!State.origImg) return;
+      var myJob = ++State.t1Job;
+      var maxBytes = Math.max(500, parseInt($('t1MaxBytes').value, 10) || 14976);
+      var opts = UI.getT1Opts();
+      $('t1Pass').textContent = 'WORK';
+      $('t1Pass').className = 'pill warn';
+
+      try{
+        var res = await Codec.encodeFit(State.origImg, opts, maxBytes, function(){ return myJob === State.t1Job; });
+        if(!res || myJob !== State.t1Job) return;
+        State.t1Canvas = res.canvas;
+        State.t1Blob = res.blob;
+        State.t1Otsu = res.otsu;
+        if(State.t1Url) URL.revokeObjectURL(State.t1Url);
+        State.t1Url = URL.createObjectURL(res.blob);
+        State.t1DataUri = await Utils.blobToDataUrl(res.blob);
+        if(myJob !== State.t1Job) return;
+
+        $('t1Preview').src = State.t1Url;
+        $('t1Size').textContent = Utils.fmtBytes(res.blob.size) + ' / ' + Utils.fmtBytes(maxBytes);
+        var pct = Math.min(100, (res.blob.size / maxBytes) * 100);
+        var ok = res.blob.size <= maxBytes;
+        $('t1Bar').style.width = pct.toFixed(1) + '%';
+        $('t1Bar').classList.toggle('over', !ok);
+        $('t1Pass').textContent = ok ? 'PASS' : 'OVER';
+        $('t1Pass').className = 'pill ' + (ok ? 'ok' : 'err');
+        var modeTxt = opts.mode === 'otsu' ? ('Otsu:' + res.otsu + ' Eff:' + res.effT) : opts.mode;
+        $('t1Meta').textContent = res.canvas.width + 'x' + res.canvas.height + ' • Q:' + Math.round(res.quality * 100) + '% • ' + modeTxt;
+      }catch(err){
+        $('t1Pass').textContent = 'ERR';
+        $('t1Pass').className = 'pill err';
+        $('t1Meta').textContent = err.message || 'Encode failed';
+      }
+    },
+    runSplit: async function(sourceCanvasOrImg){
+      if(!sourceCanvasOrImg) return;
+      var myJob = ++State.t2Job;
+      State.splitSource = sourceCanvasOrImg;
+      var grid = Utils.parseGrid($('t2Layout').value);
+      var partCap = Math.max(200, parseInt($('t2PartCap').value, 10) || 936);
+      $('reconLayout').value = $('t2Layout').value;
+
+      // Clear previous URLs
+      for(var c = 0; c < State.parts.length; c++){
+        if(State.parts[c] && State.parts[c].url) URL.revokeObjectURL(State.parts[c].url);
+      }
+      State.parts = [];
+      var wrap = $('t2Grid');
+      wrap.innerHTML = '';
+      $('t2Summary').classList.remove('hidden');
+      $('t2Status').textContent = 'Splitting...';
+
+      var srcW = sourceCanvasOrImg.naturalWidth || sourceCanvasOrImg.width;
+      var srcH = sourceCanvasOrImg.naturalHeight || sourceCanvasOrImg.height;
+      var passCount = 0;
+      var totalSize = 0;
+      var idx = 0;
+
+      for(var r = 0; r < grid.rows; r++){
+        for(var col = 0; col < grid.cols; col++){
+          if(myJob !== State.t2Job) return;
+          var x0 = Math.floor((col * srcW) / grid.cols);
+          var x1 = Math.floor(((col + 1) * srcW) / grid.cols);
+          var y0 = Math.floor((r * srcH) / grid.rows);
+          var y1 = Math.floor(((r + 1) * srcH) / grid.rows);
+          var tw = Math.max(1, x1 - x0);
+          var th = Math.max(1, y1 - y0);
+
+          var tc = document.createElement('canvas');
+          tc.width = tw; tc.height = th;
+          var tctx = tc.getContext('2d');
+          tctx.drawImage(sourceCanvasOrImg, x0, y0, tw, th, 0, 0, tw, th);
+
+          var blob = await Codec.fitTileCanvas(tc, partCap);
+          if(myJob !== State.t2Job) return;
+          var url = URL.createObjectURL(blob);
+          var ok = blob.size <= partCap;
+          if(ok) passCount++;
+          totalSize += blob.size;
+          var partObj = { index: idx, canvas: tc, blob: blob, url: url, ok: ok };
+          State.parts.push(partObj);
+
+          var card = document.createElement('div');
+          card.className = 'tile';
+          card.innerHTML =
+            '<div class="row"><strong class="mono">#' + (idx + 1) + '</strong><span class="pill ' + (ok ? 'ok' : 'err') + '">' + blob.size + ' B</span></div>' +
+            '<div class="tile-img tile-dark"><img src="' + url + '" alt="Part ' + (idx + 1) + '"></div>' +
+            '<div class="grid2"><button type="button" class="btn sm" data-p-dl="' + idx + '">Save</button><button type="button" class="btn sm" data-p-sh="' + idx + '">Share</button></div>';
+          wrap.appendChild(card);
+
+          idx++;
+          $('t2Status').textContent = passCount + ' / ' + idx + ' PASS';
+          $('t2Total').textContent = Utils.fmtBytes(totalSize) + ' total';
+          await Utils.yieldTick();
+        }
+      }
+    },
+    runQR: async function(){
+      if(!State.parts.length){
+        if(State.t1Canvas){
+          await UI.runSplit(State.t1Canvas);
+        }else{
+          $('t3Summary').classList.remove('hidden');
+          $('t3Status').textContent = 'Split an image in Tab 1 or Tab 2 first.';
+          return;
+        }
+      }
+      if(!State.qrReady){
+        var loaded = await QREngine.load();
+        if(!loaded){
+          $('t3Summary').classList.remove('hidden');
+          $('t3Status').textContent = 'QR engine offline. Tap Retry QR Engine when online.';
+          return;
+        }
+      }
+
+      var myJob = ++State.t3Job;
+      var mode = $('t3Mode').value;
+      var qrMaxBytes = Math.max(300, Math.min(2953, parseInt($('t3MaxPayload').value, 10) || 1273));
+      var prefixUri = 'data:' + State.mime + ';base64,';
+      var htmlPre = 'data:text/html,<img src="';
+      var htmlPost = '">';
+
+      var tileCap = qrMaxBytes;
+      if(mode === 'uri'){
+        tileCap = Math.max(120, Math.floor((qrMaxBytes - prefixUri.length) * 3 / 4));
+      }else if(mode === 'html'){
+        tileCap = Math.max(120, Math.floor((qrMaxBytes - htmlPre.length - htmlPost.length - prefixUri.length) * 3 / 4));
+      }
+
+      for(var c = 0; c < State.qrs.length; c++){
+        if(State.qrs[c] && State.qrs[c].url) URL.revokeObjectURL(State.qrs[c].url);
+      }
+      State.qrs = [];
+      var grid = $('t3Grid');
+      grid.innerHTML = '';
+      $('t3Summary').classList.remove('hidden');
+      $('t3Zip').disabled = true;
+      $('t3Status').textContent = 'Generating QRs...';
+
+      var okCount = 0;
+      for(var i = 0; i < State.parts.length; i++){
+        if(myJob !== State.t3Job) return;
+        var part = State.parts[i];
+        var card = document.createElement('div');
+        card.className = 'tile';
+
+        try{
+          var workBlob = part.blob.size <= tileCap ? part.blob : await Codec.fitTileCanvas(part.canvas, tileCap);
+          var payloadStr = '';
+          if(mode === 'raw'){
+            var rawBytes = await Utils.blobToBytes(workBlob);
+            if(rawBytes.length > qrMaxBytes) throw new Error('Raw ' + rawBytes.length + ' B > ' + qrMaxBytes + ' B');
+            var chars = new Array(rawBytes.length);
+            for(var b = 0; b < rawBytes.length; b++) chars[b] = String.fromCharCode(rawBytes[b]);
+            payloadStr = chars.join('');
+          }else{
+            var dataUri = await Utils.blobToDataUrl(workBlob);
+            payloadStr = mode === 'html' ? (htmlPre + dataUri + htmlPost) : dataUri;
+            if(payloadStr.length > qrMaxBytes) throw new Error('Payload ' + payloadStr.length + ' B > ' + qrMaxBytes + ' B');
+          }
+
+          var rendered = await QREngine.renderPng(payloadStr);
+          if(myJob !== State.t3Job) return;
+          okCount++;
+          var qrObj = {
+            index: i,
+            blob: rendered.blob,
+            url: rendered.url,
+            version: rendered.version,
+            modules: rendered.modules,
+            px: rendered.px,
+            payload: payloadStr,
+            payloadLen: payloadStr.length
+          };
+          State.qrs.push(qrObj);
+
+          card.innerHTML =
+            '<div class="row"><strong class="mono">#' + (i + 1) + ' V' + rendered.version + '</strong><span class="pill ok">' + payloadStr.length + '/' + qrMaxBytes + ' B</span></div>' +
+            '<div class="tile-img" data-q-open="' + i + '"><img src="' + rendered.url + '" alt="QR ' + (i + 1) + '"></div>' +
+            '<div class="grid2"><button type="button" class="btn sm" data-q-copy="' + i + '">Copy</button><button type="button" class="btn sm" data-q-dl="' + i + '">Save</button></div>';
+        }catch(err){
+          State.qrs.push(null);
+          card.innerHTML =
+            '<div class="row"><strong class="mono">#' + (i + 1) + '</strong><span class="pill err">ERR</span></div>' +
+            '<div class="tile-err">' + String(err.message || 'QR failed').replace(/</g, '&lt;') + '</div>';
+        }
+        grid.appendChild(card);
+        $('t3Zip').disabled = okCount === 0;
+        $('t3Status').textContent = okCount + ' / ' + State.parts.length + ' QRs ready';
+        await Utils.yieldTick();
+      }
+    },
+    initReconUI: function(){
+      var sel = $('reconSlotSel');
+      var slots = $('reconSlots');
+      sel.innerHTML = '';
+      slots.innerHTML = '';
+      for(var i = 0; i < 16; i++){
+        var opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = 'Slot #' + (i + 1);
+        sel.appendChild(opt);
+
+        var div = document.createElement('button');
+        div.type = 'button';
+        div.className = 'slot' + (i === 0 ? ' sel' : '');
+        div.textContent = String(i + 1);
+        div.setAttribute('data-slot', String(i));
+        slots.appendChild(div);
+      }
+    },
+    updateReconSlots: function(){
+      var filled = 0;
+      var btns = $('reconSlots').querySelectorAll('.slot');
+      for(var i = 0; i < 16; i++){
+        var has = !!State.reconParts[i];
+        if(has) filled++;
+        btns[i].classList.toggle('filled', has);
+        btns[i].classList.toggle('sel', i === State.reconSlot);
+      }
+      $('reconSlotSel').value = String(State.reconSlot);
+      $('reconCount').textContent = filled + ' / 16';
+    },
+    extractImageUri: function(rawText){
+      var s = String(rawText || '').trim();
+      if(!s) return '';
+      if(s.indexOf('data:image/') === 0) return s;
+      var m = s.match(/data:image\/[a-zA-Z0-9.+-]+;base64,[A-Za-z0-9+/=]+/);
+      return m ? m[0] : '';
+    },
+    addReconData: async function(rawText){
+      var uri = UI.extractImageUri(rawText);
+      if(!uri){
+        $('reconCamStatus').textContent = 'No valid data:image/... URI found.';
+        return;
+      }
+      try{
+        var img = await Utils.loadImageFromSrc(uri);
+        State.reconParts[State.reconSlot] = img;
+        $('reconCamStatus').textContent = 'Saved to Slot #' + (State.reconSlot + 1) + '.';
+        var nextEmpty = -1;
+        for(var offset = 1; offset <= 16; offset++){
+          var cand = (State.reconSlot + offset) % 16;
+          if(!State.reconParts[cand]){ nextEmpty = cand; break; }
+        }
+        if(nextEmpty !== -1) State.reconSlot = nextEmpty;
+        else if(State.reconSlot < 15) State.reconSlot++;
+        UI.updateReconSlots();
+        await UI.stitchRecon();
+      }catch(err){
+        $('reconCamStatus').textContent = 'Decode failed: ' + (err.message || 'bad image');
+      }
+    },
+    stitchRecon: async function(){
+      var first = null;
+      for(var i = 0; i < 16; i++){
+        if(State.reconParts[i]){ first = State.reconParts[i]; break; }
+      }
+      if(!first){
+        $('reconImg').classList.add('hidden');
+        $('reconEmpty').classList.remove('hidden');
+        $('reconDownload').disabled = true;
+        $('reconShare').disabled = true;
+        return;
+      }
+      var grid = Utils.parseGrid($('reconLayout').value);
+      var tw = first.naturalWidth || first.width || 64;
+      var th = first.naturalHeight || first.height || 64;
+      var c = document.createElement('canvas');
+      c.width = tw * grid.cols;
+      c.height = th * grid.rows;
+      var ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.fillStyle = '#0b0f17';
+      ctx.fillRect(0, 0, c.width, c.height);
+      for(var idx = 0; idx < 16; idx++){
+        var img = State.reconParts[idx];
+        if(!img) continue;
+        var col = idx % grid.cols;
+        var row = Math.floor(idx / grid.cols);
+        ctx.drawImage(img, col * tw, row * th, tw, th);
+      }
+      var blob = await Utils.canvasToBlob(c, State.mime, 0.95);
+      State.reconBlob = blob;
+      if(State.reconUrl) URL.revokeObjectURL(State.reconUrl);
+      State.reconUrl = URL.createObjectURL(blob);
+      $('reconImg').src = State.reconUrl;
+      $('reconImg').classList.remove('hidden');
+      $('reconEmpty').classList.add('hidden');
+      $('reconDownload').disabled = false;
+      $('reconShare').disabled = false;
+    },
+    stopCamera: function(){
+      if(State.camTimer){ clearInterval(State.camTimer); State.camTimer = null; }
+      if(State.camStream){
+        var tracks = State.camStream.getTracks();
+        for(var i = 0; i < tracks.length; i++) tracks[i].stop();
+        State.camStream = null;
+      }
+      var vid = $('camVideo');
+      vid.srcObject = null;
+      vid.style.display = 'none';
+      $('reconCam').textContent = 'Scan Camera';
+    },
+    toggleCamera: async function(){
+      if(State.camStream){ UI.stopCamera(); return; }
+      if(!('BarcodeDetector' in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+        $('reconCamStatus').textContent = 'Browser camera QR scanning unsupported here. Paste scanned text above.';
+        return;
+      }
+      try{
+        var detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+        var stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        State.camStream = stream;
+        var vid = $('camVideo');
+        vid.srcObject = stream;
+        vid.style.display = 'block';
+        await vid.play();
+        $('reconCam').textContent = 'Stop Camera';
+        $('reconCamStatus').textContent = 'Point camera at QR code...';
+
+        var lastVal = '';
+        State.camTimer = setInterval(function(){
+          if(!State.camStream || vid.readyState < 2) return;
+          detector.detect(vid).then(function(codes){
+            if(codes && codes.length && codes[0].rawValue && codes[0].rawValue !== lastVal){
+              lastVal = codes[0].rawValue;
+              $('reconPaste').value = lastVal;
+              UI.addReconData(lastVal);
+            }
+          }).catch(function(){});
+        }, 400);
+      }catch(err){
+        $('reconCamStatus').textContent = 'Camera error: ' + (err.message || 'denied');
+        UI.stopCamera();
+      }
+    }
+  };
+
+  function bindEvents(){
+    $('errBarClose').addEventListener('click', function(){ $('errBar').classList.remove('show'); });
+
+    function handleT1File(file){
+      if(!file) return;
+      Utils.loadImageFromFile(file).then(function(res){
+        State.origImg = res.img;
+        State.origUrl = res.url;
+        $('t1UploadCard').classList.add('hidden');
+        $('t1Work').classList.remove('hidden');
+        UI.switchTab('t1');
+        UI.processT1();
+      }).catch(function(err){
+        $('errBarMsg').textContent = 'Upload Error: ' + (err.message || 'failed');
+        $('errBar').classList.add('show');
+      });
+    }
+
+    // Bind Tab 1 upload first in its own try/catch
+    try{
+      $('t1File').addEventListener('change', function(e){
+        var file = e.target.files && e.target.files[0];
+        e.target.value = '';
+        handleT1File(file);
+      });
+      var dropEl = $('t1Drop');
+      if(dropEl){
+        ['dragenter','dragover'].forEach(function(ev){
+          dropEl.addEventListener(ev, function(e){ e.preventDefault(); dropEl.classList.add('dragover'); });
+        });
+        ['dragleave','drop'].forEach(function(ev){
+          dropEl.addEventListener(ev, function(e){ e.preventDefault(); dropEl.classList.remove('dragover'); });
+        });
+        dropEl.addEventListener('drop', function(e){
+          var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if(f) handleT1File(f);
+        });
+      }
+      window.addEventListener('paste', function(e){
+        var tag = document.activeElement && document.activeElement.tagName;
+        if(tag === 'TEXTAREA' || tag === 'INPUT') return;
+        var items = e.clipboardData && e.clipboardData.items;
+        if(!items) return;
+        for(var p = 0; p < items.length; p++){
+          if(items[p].type && items[p].type.indexOf('image/') === 0){
+            var f = items[p].getAsFile();
+            if(f){ handleT1File(f); UI.toast('Pasted image from clipboard'); break; }
+          }
+        }
+      });
+    }catch(err){
+      $('errBarMsg').textContent = 'Upload Init Error: ' + err.message;
+      $('errBar').classList.add('show');
+    }
+
+    // Tabs
+    var tabBtns = document.querySelectorAll('.tab');
+    for(var i = 0; i < tabBtns.length; i++){
+      tabBtns[i].addEventListener('click', function(){
+        UI.switchTab(this.getAttribute('data-tab'));
+      });
+    }
+
+    // Tab 1 controls (debounced for smooth range dragging)
+    function scheduleT1(){
+      UI.updateT1Labels();
+      if(UI.t1Debounce) clearTimeout(UI.t1Debounce);
+      UI.t1Debounce = setTimeout(function(){ UI.processT1(); }, 60);
+    }
+    var t1RangeInputs = ['t1MaxBytes','t1Thresh','t1Contrast','t1Scale','t1Quality'];
+    for(var k = 0; k < t1RangeInputs.length; k++){
+      $(t1RangeInputs[k]).addEventListener('input', scheduleT1);
+    }
+    var t1InstantInputs = ['t1Mode','t1AutoFit','t1Invert'];
+    for(var m = 0; m < t1InstantInputs.length; m++){
+      $(t1InstantInputs[m]).addEventListener('change', function(){ UI.updateT1Labels(); UI.processT1(); });
+    }
+
+    var holdBtn = $('t1Hold');
+    function showOrig(){ if(State.origUrl) $('t1Preview').src = State.origUrl; }
+    function showProc(){ if(State.t1Url) $('t1Preview').src = State.t1Url; }
+    holdBtn.addEventListener('pointerdown', showOrig);
+    holdBtn.addEventListener('pointerup', showProc);
+    holdBtn.addEventListener('pointerleave', showProc);
+    holdBtn.addEventListener('pointercancel', showProc);
+
+    $('t1Download').addEventListener('click', function(){
+      if(State.t1Blob) Utils.downloadBlob(State.t1Blob, '1bit_image.' + State.ext);
+    });
+    $('t1Share').addEventListener('click', function(){
+      if(State.t1Blob) Utils.shareBlob(State.t1Blob, '1bit_image.' + State.ext);
+    });
+    $('t1CopyUri').addEventListener('click', function(){
+      if(State.t1DataUri) Utils.copyText(State.t1DataUri);
+    });
+    $('t1ToSplit').addEventListener('click', function(){
+      if(!State.t1Canvas) return;
+      UI.switchTab('t2');
+      UI.runSplit(State.t1Canvas);
+    });
+
+    // Tab 2 controls
+    $('t2UseTab1').addEventListener('click', function(){
+      if(State.t1Canvas) UI.runSplit(State.t1Canvas);
+      else UI.toast('Upload an image in Tab 1 first');
+    });
+    $('t2File').addEventListener('change', function(e){
+      var file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if(!file) return;
+      Utils.loadImageFromFile(file).then(function(res){
+        UI.runSplit(res.img);
+      }).catch(function(err){
+        $('errBarMsg').textContent = 'Split Upload Error: ' + err.message;
+        $('errBar').classList.add('show');
+      });
+    });
+    $('t2Layout').addEventListener('change', function(){
+      if(State.splitSource) UI.runSplit(State.splitSource);
+    });
+    $('t2PartCap').addEventListener('change', function(){
+      if(State.splitSource) UI.runSplit(State.splitSource);
+    });
+    $('t2Grid').addEventListener('click', function(e){
+      var btn = e.target.closest('button');
+      if(!btn) return;
+      var dl = btn.getAttribute('data-p-dl');
+      var sh = btn.getAttribute('data-p-sh');
+      if(dl !== null){
+        var p1 = State.parts[parseInt(dl, 10)];
+        if(p1) Utils.downloadBlob(p1.blob, (p1.index + 1) + '.' + State.ext);
+      }else if(sh !== null){
+        var p2 = State.parts[parseInt(sh, 10)];
+        if(p2) Utils.shareBlob(p2.blob, (p2.index + 1) + '.' + State.ext);
+      }
+    });
+    $('t2Zip').addEventListener('click', async function(){
+      if(!State.parts.length) return;
+      var entries = [];
+      for(var p = 0; p < State.parts.length; p++){
+        var bytes = await Utils.blobToBytes(State.parts[p].blob);
+        entries.push({ name: (p + 1) + '.' + State.ext, data: bytes });
+      }
+      Utils.downloadBlob(Zip.build(entries), '16_parts.zip');
+    });
+    $('t2ToQr').addEventListener('click', function(){
+      UI.switchTab('t3');
+      UI.runQR();
+    });
+
+    // Tab 3 controls
+    $('t3Gen').addEventListener('click', function(){ UI.runQR(); });
+    $('t3RetryLib').addEventListener('click', function(){ QREngine.load(); });
+    $('t3Grid').addEventListener('click', function(e){
+      var openEl = e.target.closest('[data-q-open]');
+      if(openEl){ UI.openScanModal(parseInt(openEl.getAttribute('data-q-open'), 10)); return; }
+      var btn = e.target.closest('button');
+      if(!btn) return;
+      var cp = btn.getAttribute('data-q-copy');
+      var dl = btn.getAttribute('data-q-dl');
+      if(cp !== null){
+        var q1 = State.qrs[parseInt(cp, 10)];
+        if(q1) Utils.copyText(q1.payload);
+      }else if(dl !== null){
+        var q2 = State.qrs[parseInt(dl, 10)];
+        if(q2) Utils.downloadBlob(q2.blob, 'qr_' + (q2.index + 1) + '.png');
+      }
+    });
+    $('t3Zip').addEventListener('click', async function(){
+      var entries = [];
+      for(var q = 0; q < State.qrs.length; q++){
+        if(!State.qrs[q]) continue;
+        var bytes = await Utils.blobToBytes(State.qrs[q].blob);
+        entries.push({ name: 'qr_' + (q + 1) + '.png', data: bytes });
+      }
+      if(entries.length) Utils.downloadBlob(Zip.build(entries), '16_qr_codes.zip');
+    });
+
+    // Reconstructor
+    $('reconSlots').addEventListener('click', function(e){
+      var s = e.target.closest('[data-slot]');
+      if(!s) return;
+      State.reconSlot = parseInt(s.getAttribute('data-slot'), 10) || 0;
+      UI.updateReconSlots();
+    });
+    $('reconSlotSel').addEventListener('change', function(){
+      State.reconSlot = parseInt(this.value, 10) || 0;
+      UI.updateReconSlots();
+    });
+    $('reconLayout').addEventListener('change', function(){ UI.stitchRecon(); });
+    $('reconAdd').addEventListener('click', function(){
+      var txt = $('reconPaste').value;
+      $('reconPaste').value = '';
+      UI.addReconData(txt);
+    });
+    $('reconCam').addEventListener('click', function(){ UI.toggleCamera(); });
+    $('reconClear').addEventListener('click', function(){
+      State.reconParts = new Array(16).fill(null);
+      State.reconSlot = 0;
+      UI.updateReconSlots();
+      UI.stitchRecon();
+      $('reconCamStatus').textContent = 'Cleared.';
+    });
+    $('reconDownload').addEventListener('click', function(){
+      if(State.reconBlob) Utils.downloadBlob(State.reconBlob, 'reconstructed.' + State.ext);
+    });
+    $('reconShare').addEventListener('click', function(){
+      if(State.reconBlob) Utils.shareBlob(State.reconBlob, 'reconstructed.' + State.ext);
+    });
+
+    // Modals
+    $('scanPrev').addEventListener('click', function(){ UI.stepScanModal(-1); });
+    $('scanNext').addEventListener('click', function(){ UI.stepScanModal(1); });
+    $('scanClose').addEventListener('click', function(){ $('scanModal').classList.remove('show'); });
+    $('scanModal').addEventListener('click', function(e){ if(e.target === this) this.classList.remove('show'); });
+    $('scanCopy').addEventListener('click', function(){
+      var q = State.qrs[State.modalQrIdx];
+      if(q) Utils.copyText(q.payload);
+    });
+    $('scanSave').addEventListener('click', function(){
+      var q = State.qrs[State.modalQrIdx];
+      if(q) Utils.downloadBlob(q.blob, 'qr_' + (q.index + 1) + '.png');
+    });
+    $('copyClose').addEventListener('click', function(){ $('copyModal').classList.remove('show'); });
+    $('copyModal').addEventListener('click', function(e){ if(e.target === this) this.classList.remove('show'); });
+    $('copySelect').addEventListener('click', function(){
+      var area = $('copyArea');
+      area.focus();
+      area.select();
+    });
+    window.addEventListener('keydown', function(e){
+      if($('scanModal').classList.contains('show')){
+        if(e.key === 'Escape') $('scanModal').classList.remove('show');
+        else if(e.key === 'ArrowLeft') UI.stepScanModal(-1);
+        else if(e.key === 'ArrowRight') UI.stepScanModal(1);
+      }else if($('copyModal').classList.contains('show')){
+        if(e.key === 'Escape') $('copyModal').classList.remove('show');
+      }
+    });
+  }
+
+  function init(){
+    var hasWebP = Utils.detectWebP();
+    State.mime = hasWebP ? 'image/webp' : 'image/png';
+    State.ext = hasWebP ? 'webp' : 'png';
+    $('fmtBadge').textContent = hasWebP ? 'WEBP' : 'PNG FALLBACK';
+    $('fmtBadge').className = 'pill ' + (hasWebP ? 'ok' : 'warn');
+    $('t1Download').textContent = 'Download .' + State.ext;
+
+    UI.initReconUI();
+    UI.updateT1Labels();
+    bindEvents();
+    QREngine.load();
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', init);
+  }else{
+    init();
+  }
+})();
+</script>
+</body>
+</html>

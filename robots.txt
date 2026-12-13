@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://leo24pm.github.io/1bit-webp-multi-qr/sitemap.xml

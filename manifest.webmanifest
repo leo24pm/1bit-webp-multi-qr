@@ -1,0 +1,17 @@
+{
+  "name": "1-Bit WebP Multi-QR",
+  "short_name": "1-Bit Multi-QR",
+  "description": "Convert any image to ultra-compact 1-bit WebP, split into 16 tiles, and encode into offline scannable QR codes with built-in browser reconstruction.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b0f17",
+  "theme_color": "#0b0f17",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
